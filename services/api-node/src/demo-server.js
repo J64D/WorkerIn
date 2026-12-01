@@ -13,7 +13,7 @@ const dataDir = path.resolve(process.env.WORKERIN_DATA_DIR || path.join(root, 'd
 const uploadsDir = path.join(dataDir, 'uploads');
 const dbFile = path.join(dataDir, 'local-demo.json');
 const port = Number(process.env.PORT || 4173);
-const host = process.env.HOST || '127.0.0.1';
+const host = process.env.HOST || (process.env.PORT ? '0.0.0.0' : '127.0.0.1');
 const jwtSecret = process.env.JWT_SECRET || 'workerin-local-demo-secret-with-48-chars-minimum';
 fs.mkdirSync(uploadsDir, { recursive: true });
 
