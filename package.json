@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "description": "WorkerIN web prototype and service workspace",
+  "workspaces": [
+    "services/api-node"
+  ],
   "scripts": {
     "dev": "npm --prefix services/api-node run dev",
     "build": "node scripts/build-netlify.mjs",
