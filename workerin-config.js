@@ -1,5 +1,4 @@
-// Set apiBaseUrl to the public HTTPS origin of the WorkerIN Node backend.
-// Keep empty for local development, where the frontend and API share port 4173.
+// Netlify hosts the static frontend; the API runs on the WorkerIN Render service.
 window.WORKERIN_CONFIG = Object.freeze({
-  apiBaseUrl: '',
+  apiBaseUrl: location.hostname.endsWith('netlify.app') ? 'https://workerin.onrender.com' : '',
 });

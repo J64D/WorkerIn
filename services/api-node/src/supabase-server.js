@@ -19,8 +19,8 @@ const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPAB
 const secretKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 const jwtSecret = process.env.JWT_SECRET || crypto.randomBytes(48).toString('hex');
 const mediaBucket = process.env.SUPABASE_MEDIA_BUCKET || 'workerin-media';
-const appBaseUrl = String(process.env.APP_BASE_URL || '').replace(/\/$/, '');
-const authRedirectUrl = process.env.AUTH_REDIRECT_URL || 'http://localhost:4173';
+const appBaseUrl = String(process.env.APP_BASE_URL || process.env.URL || (process.env.WORKERIN_NETLIFY_SERVER === 'true' ? 'https://workerin.netlify.app' : '')).replace(/\/$/, '');
+const authRedirectUrl = process.env.AUTH_REDIRECT_URL || appBaseUrl || 'http://localhost:4173';
 const mpToken = process.env.MERCADOPAGO_ACCESS_TOKEN || '';
 const mpWebhookSecret = process.env.MERCADOPAGO_WEBHOOK_SECRET || '';
 const mpApi = 'https://api.mercadopago.com';
@@ -33,8 +33,11 @@ const authClient = createClient(supabaseUrl, publishableKey, { auth: { persistSe
 const admin = createClient(supabaseUrl, secretKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 const app = express();
 app.disable('x-powered-by');
+// Netlify and other supported hosts forward the client IP through one proxy hop.
+app.set('trust proxy', 1);
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' }, contentSecurityPolicy: false }));
-app.use(cors({ origin: (process.env.ALLOWED_ORIGINS || 'http://localhost:4173').split(',').map(value => value.trim()), credentials: true }));
+const allowedOrigins = [...new Set(['https://workerin.netlify.app', 'http://localhost:4173', ...(process.env.ALLOWED_ORIGINS || '').split(',')].map(value => value.trim()).filter(Boolean))];
+app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use('/api', rateLimit({ windowMs: 60_000, limit: 180, standardHeaders: 'draft-8', legacyHeaders: false }));
 app.use(express.json({ limit: '1mb' }));
 const server = http.createServer(app);
@@ -503,9 +506,11 @@ wss.on('live-connection', ws => {
   });
 });
 
-app.get('/', (_req, res) => res.sendFile(path.join(root, 'index.html')));
-app.get('/index.html', (_req, res) => res.sendFile(path.join(root, 'index.html')));
-app.get('/app.js', (_req, res) => res.type('application/javascript').sendFile(path.join(root, 'app.js')));
-app.get('/styles.css', (_req, res) => res.type('text/css').sendFile(path.join(root, 'styles.css')));
-for (const asset of ['workerin-symbol.svg', 'workerin-logo-dark.svg', 'workerin-logo-light.svg']) app.get(`/assets/${asset}`, (_req, res) => res.type('image/svg+xml').sendFile(path.join(root, 'assets', asset)));
+if (process.env.WORKERIN_NETLIFY_SERVER !== 'true') {
+  app.get('/', (_req, res) => res.sendFile(path.join(root, 'index.html')));
+  app.get('/index.html', (_req, res) => res.sendFile(path.join(root, 'index.html')));
+  app.get('/app.js', (_req, res) => res.type('application/javascript').sendFile(path.join(root, 'app.js')));
+  app.get('/styles.css', (_req, res) => res.type('text/css').sendFile(path.join(root, 'styles.css')));
+  for (const asset of ['workerin-symbol.svg', 'workerin-logo-dark.svg', 'workerin-logo-light.svg']) app.get(`/assets/${asset}`, (_req, res) => res.type('image/svg+xml').sendFile(path.join(root, 'assets', asset)));
+}
 server.listen(port, host, () => console.log(`WorkerIN conectado ao Supabase em http://${host}:${port}`));

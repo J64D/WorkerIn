@@ -13,7 +13,12 @@ for (const file of ['index.html', 'app.js', 'styles.css']) {
 }
 await fs.cp(path.join(root, 'assets'), path.join(output, 'assets'), { recursive: true });
 
-const apiBaseUrl = String(process.env.WORKERIN_API_BASE_URL || '').replace(/\/+$/, '');
+// The static Netlify site calls the API hosted by the WorkerIN Render service.
+// Remap the retired service hostname so a stale Netlify variable cannot break signup.
+const configuredApiBaseUrl = String(process.env.WORKERIN_API_BASE_URL || '').replace(/\/+$/, '');
+const apiBaseUrl = !configuredApiBaseUrl || configuredApiBaseUrl.includes('workerin-api.onrender.com')
+  ? 'https://workerin.onrender.com'
+  : configuredApiBaseUrl;
 if (apiBaseUrl && !/^https:\/\//i.test(apiBaseUrl)) {
   throw new Error('WORKERIN_API_BASE_URL precisa usar HTTPS.');
 }
