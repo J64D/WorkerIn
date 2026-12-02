@@ -11,9 +11,7 @@ const hasSupabaseConfig = Boolean(
   (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY),
 );
 
-if (hasSupabaseConfig) {
-  await import('./supabase-server.js');
-} else {
-  console.warn('Supabase ainda não configurado; iniciando o modo de demonstração local.');
-  await import('./demo-server.js');
+if (!hasSupabaseConfig) {
+  throw new Error('WorkerIN API exige Supabase: configure SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY e SUPABASE_SECRET_KEY. O modo de demonstração não é iniciado automaticamente.');
 }
+await import('./supabase-server.js');

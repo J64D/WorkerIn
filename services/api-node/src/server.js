@@ -27,7 +27,7 @@ const profileSchema = new mongoose.Schema({
   slug: { type: String, unique: true, sparse: true },
   profileType: { type: String, enum: ['freelancer', 'company'], required: true },
   name: { type: String, required: true, trim: true, maxlength: 100 },
-  gender: { type: String, enum: ['Mulheres', 'Homens', 'Outro', 'Prefiro não informar'], default: undefined },
+  gender: { type: String, trim: true, maxlength: 60, default: undefined },
   age: { type: Number, min: 18, max: 100 },
   role: { type: String, required: true, maxlength: 120 },
   area: { type: String, required: true, maxlength: 80 },
@@ -92,17 +92,6 @@ async function ensureSearchIndex() {
   } catch (e) { console.warn('Elasticsearch unavailable; discovery will use MongoDB:', e.message); }
 }
 
-async function seedDemoProfiles() {
-  if (process.env.DEMO_SEED !== 'true') return;
-  const point = [-46.65, -23.56];
-  const rows = [
-    { slug: 'demo-luiza', profileType: 'freelancer', gender: 'Mulheres', age: 29, name: 'Luiza Almeida', role: 'Product Designer · UX/UI', area: 'Produto & UX/UI', city: 'Pinheiros, São Paulo', location: { type: 'Point', coordinates: point }, rate: 145, workModes: ['Híbrido', 'Remoto'], skills: ['UX Research', 'Figma', 'Design System'], bio: 'Transformo problemas complexos em experiências digitais simples e humanas.', photos: ['https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=85'], available: true, verified: true, portfolio: ['Redesign de produto financeiro', 'Aplicativo de saúde digital'] },
-    { slug: 'demo-rafael', profileType: 'freelancer', gender: 'Homens', age: 32, name: 'Rafael Nunes', role: 'Engenheiro de Software · Full Stack', area: 'Engenharia de software', city: 'Vila Madalena, São Paulo', location: { type: 'Point', coordinates: [-46.69, -23.55] }, rate: 180, workModes: ['Remoto', 'Híbrido'], skills: ['React', 'Node.js', 'AWS'], bio: 'Construo aplicações escaláveis do primeiro protótipo à produção.', photos: ['https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=900&q=85'], available: true, verified: true, portfolio: ['Plataforma de pagamentos', 'Marketplace de serviços'] },
-    { slug: 'demo-nexopay', profileType: 'company', name: 'NexoPay', role: 'Fintech · Produto e pagamentos', area: 'Engenharia de software', city: 'Faria Lima, São Paulo', location: { type: 'Point', coordinates: [-46.68, -23.57] }, rate: 220, workModes: ['Híbrido', 'Remoto'], skills: ['React', 'Node.js', 'Pagamentos'], bio: 'Estamos ampliando nosso time para construir experiências financeiras mais simples. Procuramos parceria para evoluir nosso app e plataforma web.', photos: ['https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=900&q=85'], available: true, verified: true, portfolio: ['Aplicativo financeiro', 'Plataforma de pagamentos'] },
-    { slug: 'demo-orbita', profileType: 'company', name: 'Orbita Studio', role: 'Estúdio digital · Produtos web e mobile', area: 'Produto & UX/UI', city: 'Pinheiros, São Paulo', location: { type: 'Point', coordinates: [-46.69, -23.56] }, rate: 190, workModes: ['Remoto', 'Híbrido'], skills: ['UX/UI', 'Figma', 'Design de produto'], bio: 'Estúdio independente criando produtos digitais para marcas em crescimento.', photos: ['https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=900&q=85'], available: true, verified: true, portfolio: ['E-commerce de moda', 'App de mobilidade'] }
-  ];
-  for (const row of rows) { const p = await Profile.findOneAndUpdate({ slug: row.slug }, { $setOnInsert: row }, { upsert: true, new: true }); await indexProfile(p); }
-}
 
 app.get('/api/health/live', (_req, res) => res.json({ status: 'ok', service: 'workerin-api' }));
 app.get('/api/health/ready', asyncRoute(async (_req, res) => {
@@ -148,7 +137,9 @@ app.get('/api/profiles/discover', asyncRoute(async (req, res) => {
     try { const identity = jwt.verify(req.headers.authorization.slice(7), JWT_SECRET); excludeProfileId = identity.profileId; filter._id = { $ne: identity.profileId }; } catch {}
   }
   if (['freelancer', 'company'].includes(req.query.type)) filter.profileType = req.query.type;
-  if (req.query.gender && ['Mulheres', 'Homens', 'Outro', 'Prefiro não informar'].includes(req.query.gender)) { filter.profileType = 'freelancer'; filter.gender = req.query.gender; }
+  const seenProfileIds = excludeProfileId ? await Interest.find({ from: excludeProfileId }).distinct('to') : [];
+  if (excludeProfileId) filter._id = { $nin: [excludeProfileId, ...seenProfileIds] };
+  if (req.query.gender) { filter.profileType = 'freelancer'; filter.gender = req.query.gender; }
   if (req.query.area) filter.area = String(req.query.area);
   if (req.query.city) filter.city = { $regex: String(req.query.city).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
   if (req.query.workMode) filter.workModes = String(req.query.workMode);
@@ -162,7 +153,7 @@ app.get('/api/profiles/discover', asyncRoute(async (req, res) => {
         return [{ term: { [key]: value } }];
       });
       if (hasPoint) filters.push({ geo_distance: { distance: `${radiusKm}km`, location: { lat, lon } } });
-      const result = await elastic.search({ index: PROFILE_INDEX, size: 100, query: { bool: { filter: filters, ...(excludeProfileId ? { must_not: [{ ids: { values: [excludeProfileId] } }] } : {}) } }, ...(hasPoint ? { sort: [{ _geo_distance: { location: { lat, lon }, order: 'asc', unit: 'km', mode: 'min', distance_type: 'arc' } }] } : {}) });
+      const result = await elastic.search({ index: PROFILE_INDEX, size: 100, query: { bool: { filter: filters, ...(excludeProfileId ? { must_not: [{ ids: { values: [excludeProfileId, ...seenProfileIds.map(String)] } }] } : {}) } }, ...(hasPoint ? { sort: [{ _geo_distance: { location: { lat, lon }, order: 'asc', unit: 'km', mode: 'min', distance_type: 'arc' } }] } : {}) });
       profiles = result.hits.hits.map(hit => ({ ...hit._source, _id: hit._id, distanceKm: hasPoint ? Number(hit.sort?.[0] ?? 0) : 0 }));
     } catch (e) { console.warn('Search fallback to MongoDB:', e.message); }
   }
@@ -172,6 +163,7 @@ app.get('/api/profiles/discover', asyncRoute(async (req, res) => {
       profiles = docs.map(p => ({ ...p, distanceKm: Math.round(p.distanceMeters / 100) / 10 }));
     } else profiles = await Profile.find(filter).sort({ updatedAt: -1 }).limit(100).lean();
   }
+  profiles = profiles.filter(p => !excludeProfileId || !seenProfileIds.some(id => String(id) === String(p._id || p.id)));
   res.json({ profiles: profiles.map(p => publicProfile(p, p.distanceKm)), count: profiles.length, radiusKm, source: elastic && profiles.length ? 'elasticsearch' : 'mongodb' });
 }));
 
@@ -244,7 +236,10 @@ app.use((err, _req, res, _next) => { console.error(err); if (err?.code === 11000
 
 async function start() {
   await mongoose.connect(process.env.MONGO_URL || 'mongodb://localhost:27017/workerin', { serverSelectionTimeoutMS: 5000 });
-  await redis.connect(); await ensureSearchIndex(); await seedDemoProfiles();
+  await redis.connect(); await ensureSearchIndex(); await Profile.deleteMany({ slug: /^demo-/ });
+  await Profile.updateMany({ gender: 'Mulheres' }, { $set: { gender: 'Mulher' } });
+  await Profile.updateMany({ gender: 'Homens' }, { $set: { gender: 'Homem' } });
+  if (elastic) { try { await elastic.deleteByQuery({ index: PROFILE_INDEX, query: { prefix: { 'slug.keyword': 'demo-' } } }); } catch (error) { console.warn('Could not remove retired demo profiles from the search index:', error.message); } }
   app.listen(PORT, '0.0.0.0', () => console.log(`WorkerIN API listening on ${PORT}`));
 }
 start().catch(error => { console.error('Unable to start WorkerIN API:', error); process.exit(1); });

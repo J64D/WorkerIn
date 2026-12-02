@@ -201,11 +201,20 @@ app.get('/api/profiles/discover', asyncRoute(async (req, res) => {
   if (req.query.workMode) query = query.contains('work_modes', [String(req.query.workMode)]);
   if (req.query.maxRate) query = query.lte('rate', Number(req.query.maxRate));
   if (req.query.available === 'true') query = query.eq('available', true);
-  if (req.headers.authorization) { try { const { data } = await authClient.auth.getUser(tokenFromRequest(req)); if (data.user) query = query.neq('id', data.user.id); } catch {} }
+  const interactedIds = new Set();
+  if (req.headers.authorization) {
+    const { data: userData, error: authError } = await authClient.auth.getUser(tokenFromRequest(req));
+    if (!authError && userData.user) {
+      query = query.neq('id', userData.user.id);
+      const { data: interactions, error: interactionsError } = await admin.from('interests').select('to_profile_id').eq('from_profile_id', userData.user.id).limit(2000);
+      if (interactionsError) throw interactionsError;
+      for (const item of interactions || []) interactedIds.add(item.to_profile_id);
+    }
+  }
   const { data, error } = await query;
   if (error) throw error;
   const profiles = (data || []).map(row => ({ ...mapProfile(row), distance: hasGeo && Number.isFinite(row.lat) && Number.isFinite(row.lon) ? Math.round(haversineKm(lat, lon, row.lat, row.lon) * 10) / 10 : 0 }))
-    .filter(profile => profile.distance <= radius).sort((a, b) => a.distance - b.distance).slice(0, 100);
+    .filter(profile => profile.distance <= radius && !interactedIds.has(profile.id)).sort((a, b) => a.distance - b.distance).slice(0, 100);
   res.json({ profiles, count: profiles.length, radiusKm: radius, source: 'supabase-postgres' });
 }));
 app.get('/api/profiles/me', authenticated, (req, res) => res.json({ profile: mapProfile(req.auth.profile) }));
