@@ -29,8 +29,8 @@ if (!supabaseUrl || !publishableKey || !secretKey) {
   throw new Error('Configure SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY e SUPABASE_SECRET_KEY para iniciar o modo Supabase.');
 }
 
-const authClient = createClient(supabaseUrl, publishableKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
-const admin = createClient(supabaseUrl, secretKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+const authClient = createClient(supabaseUrl, publishableKey, { auth: { flowType: 'implicit', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+const admin = createClient(supabaseUrl, secretKey, { auth: { flowType: 'implicit', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 const app = express();
 app.disable('x-powered-by');
 // Netlify and other supported hosts forward the client IP through one proxy hop.
@@ -151,6 +151,17 @@ app.get('/api/health/ready', asyncRoute(async (_req, res) => {
   res.json({ status: 'ready', database: 'supabase-postgres', auth: 'supabase', realtime: 'websocket' });
 }));
 
+app.post('/api/auth/oauth/start', asyncRoute(async (req, res) => {
+  const provider = String(req.body?.provider || '').toLowerCase();
+  if (!['google', 'github'].includes(provider)) return res.status(400).json({ error: 'Provedor de login não aceito.' });
+  const origin = allowedOrigins.includes(req.get('origin')) ? req.get('origin') : authRedirectUrl;
+  const redirectTo = new URL('/', origin).toString();
+  const { data, error } = await authClient.auth.signInWithOAuth({ provider, options: { redirectTo, skipBrowserRedirect: true } });
+  if (error) return res.status(error.status || 400).json({ error: error.message });
+  if (!data?.url) return res.status(502).json({ error: 'O provedor não retornou um endereço de autenticação.' });
+  res.json({ url: data.url });
+}));
+
 app.post('/api/auth/register', asyncRoute(async (req, res) => {
   const body = req.body || {};
   if (!isEmail(body.email) || typeof body.password !== 'string' || body.password.length < 10 || !['freelancer', 'company'].includes(body.profileType) || !String(body.name || '').trim() || !String(body.role || '').trim() || !String(body.area || '').trim() || !String(body.city || '').trim() || !Number.isFinite(Number(body.rate)) || Number(body.rate) < 0) return res.status(400).json({ error: 'Informe e-mail válido, senha de 10+ caracteres e os dados básicos do perfil.' });
@@ -176,6 +187,23 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
   const profile = await getProfile(data.user.id);
   if (!profile) return res.status(404).json({ error: 'Perfil não encontrado para esta conta.' });
   res.json({ token: data.session.access_token, refreshToken: data.session.refresh_token, profile: mapProfile(profile) });
+}));
+app.post('/api/auth/oauth/complete', asyncRoute(async (req, res) => {
+  const accessToken = tokenFromRequest(req);
+  if (!accessToken) return res.status(401).json({ error: 'Entre com Google ou GitHub antes de completar o perfil.' });
+  const { data: authData, error: authError } = await authClient.auth.getUser(accessToken);
+  if (authError || !authData.user) return res.status(401).json({ error: 'A sessão social expirou. Entre novamente.' });
+  const body = req.body || {};
+  if (!['freelancer', 'company'].includes(body.profileType) || !String(body.name || '').trim() || !String(body.role || '').trim() || !String(body.area || '').trim() || !String(body.city || '').trim() || !Number.isFinite(Number(body.rate)) || Number(body.rate) < 0) return res.status(400).json({ error: 'Complete os dados profissionais obrigatórios.' });
+  if (body.profileType === 'freelancer' && (!Number.isFinite(Number(body.age)) || Number(body.age) < 18)) return res.status(400).json({ error: 'O WorkerIN é destinado a pessoas maiores de 18 anos.' });
+  const existing = await getProfile(authData.user.id);
+  if (existing) return res.status(409).json({ error: 'Esta conta já tem um perfil WorkerIN. Entre normalmente.' });
+  const inserted = await admin.from('profiles').insert(profileInsert(body, authData.user.id)).select('*').single();
+  if (inserted.error) {
+    if (inserted.error.code === '23505') return res.status(409).json({ error: 'Esta conta já tem um perfil WorkerIN.' });
+    throw inserted.error;
+  }
+  res.status(201).json({ token: accessToken, profile: mapProfile(inserted.data), requiresEmailConfirmation: false, message: 'Perfil criado.' });
 }));
 app.post('/api/auth/refresh', asyncRoute(async (req, res) => {
   const refreshToken = String(req.body?.refreshToken || '');
@@ -372,6 +400,18 @@ app.post('/api/media/upload-url', authenticated, (req, res) => {
   pendingUploads.set(token, { key, contentType, profileId: req.auth.profile.id, expiresAt: Date.now() + 15 * 60_000 });
   res.json({ uploadUrl: `/api/media/local/${token}`, objectKey: key, publicUrl: admin.storage.from(mediaBucket).getPublicUrl(key).data.publicUrl, expiresIn: 900, contentType });
 });
+app.post('/api/media/upload', authenticated, express.raw({ type: () => true, limit: '25mb' }), asyncRoute(async (req, res) => {
+  const contentType = String(req.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  const filename = decodeURIComponent(String(req.get('x-filename') || 'arquivo').replace(/[\\/]/g, '_'));
+  if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'Selecione um arquivo para enviar.' });
+  if (!/^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm|quicktime))$/.test(contentType)) return res.status(400).json({ error: 'Formato de mídia não aceito.' });
+  const ext = path.extname(filename).toLowerCase().replace(/[^.a-z0-9]/g, '').slice(0, 10) || '.bin';
+  const key = `${req.auth.profile.id}/${crypto.randomUUID()}${ext}`;
+  const { error } = await admin.storage.from(mediaBucket).upload(key, req.body, { contentType, cacheControl: '86400', upsert: false });
+  if (error) throw error;
+  const publicUrl = admin.storage.from(mediaBucket).getPublicUrl(key).data.publicUrl;
+  res.status(201).json({ objectKey: key, publicUrl, contentType });
+}));
 app.put('/api/media/local/:token', express.raw({ type: () => true, limit: '25mb' }), asyncRoute(async (req, res) => {
   const pending = pendingUploads.get(req.params.token);
   if (!pending || pending.expiresAt < Date.now()) { pendingUploads.delete(req.params.token); return res.status(404).json({ error: 'URL de upload expirada.' }); }
