@@ -36,7 +36,7 @@ app.disable('x-powered-by');
 // Netlify and other supported hosts forward the client IP through one proxy hop.
 app.set('trust proxy', 1);
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' }, contentSecurityPolicy: false }));
-const allowedOrigins = [...new Set(['https://workerin.netlify.app', 'http://localhost:4173', ...(process.env.ALLOWED_ORIGINS || '').split(',')].map(value => value.trim()).filter(Boolean))];
+const allowedOrigins = [...new Set(['https://workerin.netlify.app', 'https://workerin.vercel.app', 'http://localhost:4173', ...(process.env.ALLOWED_ORIGINS || '').split(',')].map(value => value.trim()).filter(Boolean))];
 app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use('/api', rateLimit({ windowMs: 60_000, limit: 180, standardHeaders: 'draft-8', legacyHeaders: false }));
 app.use(express.json({ limit: '1mb' }));

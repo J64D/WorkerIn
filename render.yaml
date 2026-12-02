@@ -25,11 +25,11 @@ services:
       - key: SERVICE_TOKEN
         generateValue: true
       - key: APP_BASE_URL
-        value: https://workerin.netlify.app
+        value: https://workerin.vercel.app
       - key: AUTH_REDIRECT_URL
-        value: https://workerin.netlify.app
+        value: https://workerin.vercel.app
       - key: ALLOWED_ORIGINS
-        value: https://workerin.netlify.app
+        value: https://workerin.vercel.app,https://workerin.netlify.app
       - key: MERCADOPAGO_ACCESS_TOKEN
         sync: false
       - key: MERCADOPAGO_WEBHOOK_SECRET
