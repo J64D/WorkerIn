@@ -35,6 +35,7 @@ body{background:#101012;color:#f6f5f5}
 .auth-input[type=file]{height:auto;min-height:42px;padding:8px;color:#bdb6c0}.auth-input[type=file]::file-selector-button{margin-right:9px;padding:6px 8px;border:0;border-radius:5px;background:#382127;color:#ff9aa2;font-size:10px}
 .field-hint{display:block;margin-top:-4px;color:#aaa4ad;font-size:10px}
 .profile-actions{display:flex;align-items:center;gap:12px}.profile-actions .text-link{border:0;background:transparent;color:#b9b5bb;font-size:11px;font-weight:700}.profile-actions .text-link:hover{color:#ff6976}
+.edit-photo-preview{width:76px;height:76px;object-fit:cover;border-radius:50%;border:2px solid #ff5365;background:#242127}
 .project-list{display:grid;gap:8px;margin-top:15px}.project-list-item{display:grid;gap:4px;border-top:1px solid #302d33;padding:11px 0 3px}.project-list-item strong{font-size:11px;color:#f2eef3}.project-list-item small,.project-empty{font-size:9px;color:#a49da7}
 .brand-mark{width:36px;height:36px;display:block;flex:0 0 36px;background:none!important;border-radius:0!important;box-shadow:none!important;transform:none!important}
 .brand{font-family:'Poppins',sans-serif;font-weight:700;letter-spacing:-1.35px;gap:9px}
