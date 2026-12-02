@@ -44,7 +44,7 @@ let discardedLives=false;for(const live of store.lives)if(live.status==='live'){
 function saveStore(){const tmp=dbFile+'.tmp';fs.writeFileSync(tmp,JSON.stringify(store,null,2));fs.renameSync(tmp,dbFile)}
 if(!fs.existsSync(dbFile))saveStore();
 const app=express();app.disable('x-powered-by');
-const allowedOrigins=[...new Set(['https://workerin.netlify.app','http://localhost:4173',...(process.env.ALLOWED_ORIGINS||'').split(',')].map(value=>value.trim()).filter(Boolean))];
+const allowedOrigins=[...new Set(['https://workerin.netlify.app','https://workerin.vercel.app','http://localhost:4173',...(process.env.ALLOWED_ORIGINS||'').split(',')].map(value=>value.trim()).filter(Boolean))];
 app.use(cors({origin:allowedOrigins,credentials:true}));
 app.use(express.json({limit:'1mb'}));
 app.use('/media',express.static(uploadsDir,{maxAge:'1d',immutable:true}));
