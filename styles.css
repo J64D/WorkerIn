@@ -221,3 +221,11 @@ body.welcome-open{overflow:hidden}
 .editor-new-photo{position:relative;width:72px;aspect-ratio:4/5;overflow:hidden;border:1px solid #68505a;border-radius:9px;background:#17151a}
 .editor-new-photo img{display:block;width:100%;height:100%;object-fit:cover}
 .editor-new-photo small{position:absolute;inset:auto 0 0;padding:14px 4px 4px;background:linear-gradient(transparent,#111d);color:white;font-size:8px;text-align:center}
+.location-pill{transition:border-color .2s,background .2s,box-shadow .2s}
+.location-pill.is-tracking{border-color:#64aa7c;background:#f1f8f1;box-shadow:0 0 0 3px #64aa7c18}
+.location-pill.is-tracking .pin-icon{color:#3e9b60;animation:location-pulse 1.8s ease-in-out infinite}
+@keyframes location-pulse{50%{transform:scale(1.12);filter:drop-shadow(0 0 4px #51a96a88)}}
+.location-filter-hint{grid-column:1/-1;color:#7f8982;font-size:10px;line-height:1.45;margin-top:-7px}
+.filter-row:has(#distance-range){grid-template-columns:1fr 1.4fr}
+.filter-row:has(#distance-range) .location-filter-hint{grid-column:1/-1}
+@media(prefers-reduced-motion:reduce){.location-pill.is-tracking .pin-icon{animation:none}}

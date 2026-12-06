@@ -70,12 +70,15 @@ const mapProfile = row => row ? ({
 }) : null;
 function profileInsert(body, id) {
   const company = body.profileType === 'company';
+  const hasCoordinates = body.lat != null && body.lon != null
+    && Number.isFinite(Number(body.lat)) && Number.isFinite(Number(body.lon))
+    && Math.abs(Number(body.lat)) <= 90 && Math.abs(Number(body.lon)) <= 180;
   return {
     id, profile_type: body.profileType, name: String(body.name || '').trim(),
     gender: company ? null : (body.gender || null), age: company ? null : Number(body.age),
     role: String(body.role || '').trim(), area: String(body.area || '').trim(), city: String(body.city || '').trim(),
-    lat: Number.isFinite(Number(body.lat)) ? Number(body.lat) : -23.5505,
-    lon: Number.isFinite(Number(body.lon)) ? Number(body.lon) : -46.6333,
+    lat: hasCoordinates ? Number(body.lat) : null,
+    lon: hasCoordinates ? Number(body.lon) : null,
     rate: Number(body.rate), work_modes: safeArray(body.workModes), skills: safeArray(body.skills),
     bio: String(body.bio || '').slice(0, 1200), photos: safeArray(body.photos),
     intro_media: body.introMedia || null, available: true, verified: false, portfolio: [],
@@ -251,8 +254,9 @@ app.get('/api/profiles/discover', asyncRoute(async (req, res) => {
   }
   const { data, error } = await query;
   if (error) throw error;
-  const profiles = (data || []).map(row => ({ ...mapProfile(row), distance: hasGeo && Number.isFinite(row.lat) && Number.isFinite(row.lon) ? Math.round(haversineKm(lat, lon, row.lat, row.lon) * 10) / 10 : 0 }))
-    .filter(profile => profile.distance <= radius && !interactedIds.has(profile.id)).sort((a, b) => a.distance - b.distance).slice(0, 100);
+  const profiles = (data || []).map(row => ({ ...mapProfile(row), distance: hasGeo && Number.isFinite(row.lat) && Number.isFinite(row.lon) ? Math.round(haversineKm(lat, lon, row.lat, row.lon) * 10) / 10 : null }))
+    .filter(profile => (!hasGeo || (profile.distance != null && profile.distance <= radius)) && !interactedIds.has(profile.id))
+    .sort((a, b) => hasGeo ? a.distance - b.distance : 0).slice(0, 100);
   res.json({ profiles, count: profiles.length, radiusKm: radius, source: 'supabase-postgres' });
 }));
 app.get('/api/profiles/me', authenticated, (req, res) => res.json({ profile: mapProfile(req.auth.profile) }));
@@ -275,6 +279,14 @@ app.patch('/api/profiles/me', authenticated, asyncRoute(async (req, res) => {
   const body = req.body || {}, row = {};
   const fields = { name: 'name', gender: 'gender', age: 'age', role: 'role', area: 'area', city: 'city', lat: 'lat', lon: 'lon', rate: 'rate', workModes: 'work_modes', work: 'work_modes', skills: 'skills', bio: 'bio', photos: 'photos', introMedia: 'intro_media', available: 'available', portfolio: 'portfolio' };
   for (const [input, column] of Object.entries(fields)) if (Object.hasOwn(body, input)) row[column] = body[input];
+  if (Object.hasOwn(body, 'lat') || Object.hasOwn(body, 'lon')) {
+    const hasCoordinates = body.lat != null && body.lon != null
+      && Number.isFinite(Number(body.lat)) && Number.isFinite(Number(body.lon))
+      && Math.abs(Number(body.lat)) <= 90 && Math.abs(Number(body.lon)) <= 180;
+    if ((body.lat != null || body.lon != null) && !hasCoordinates) return res.status(400).json({ error: 'Coordenadas de localização inválidas.' });
+    row.lat = hasCoordinates ? Number(body.lat) : null;
+    row.lon = hasCoordinates ? Number(body.lon) : null;
+  }
   row.updated_at = new Date().toISOString();
   if (req.auth.profile.profile_type === 'company') { row.gender = null; row.age = null; }
   const { data, error } = await admin.from('profiles').update(row).eq('id', req.auth.profile.id).select('*').single();
