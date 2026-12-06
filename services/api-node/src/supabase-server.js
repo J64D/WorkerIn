@@ -37,7 +37,16 @@ app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' }, contentSecurityPolicy: false }));
 const allowedOrigins = [...new Set(['https://workerin.netlify.app', 'https://workerin.vercel.app', 'http://localhost:4173', ...(process.env.ALLOWED_ORIGINS || '').split(',')].map(value => value.trim()).filter(Boolean))];
-app.use(cors({ origin: allowedOrigins, credentials: true }));
+function isAllowedOrigin(origin) {
+  if (!origin || allowedOrigins.includes(origin)) return true;
+  try {
+    const url = new URL(origin);
+    return url.protocol === 'https:' && /^workerin-[a-z0-9-]+-j64ds-projects\.vercel\.app$/i.test(url.hostname);
+  } catch {
+    return false;
+  }
+}
+app.use(cors({ origin: (origin, callback) => callback(null, isAllowedOrigin(origin)), credentials: true }));
 app.use('/api', rateLimit({ windowMs: 60_000, limit: 180, standardHeaders: 'draft-8', legacyHeaders: false }));
 app.use(express.json({ limit: '1mb' }));
 const server = http.createServer(app);
@@ -154,6 +163,7 @@ app.get('/api/health/ready', asyncRoute(async (_req, res) => {
 app.post('/api/auth/oauth/start', asyncRoute(async (req, res) => {
   const provider = String(req.body?.provider || '').toLowerCase();
   if (!['google', 'github'].includes(provider)) return res.status(400).json({ error: 'Provedor de login não aceito.' });
+  // Vercel preview URLs are transient; complete OAuth on the stable, Supabase-allowlisted site.
   const origin = allowedOrigins.includes(req.get('origin')) ? req.get('origin') : authRedirectUrl;
   const redirectTo = new URL('/', origin).toString();
   const { data, error } = await authClient.auth.signInWithOAuth({ provider, options: { redirectTo, skipBrowserRedirect: true } });
