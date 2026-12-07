@@ -222,10 +222,13 @@ body.welcome-open{overflow:hidden}
 .editor-new-photo img{display:block;width:100%;height:100%;object-fit:cover}
 .editor-new-photo small{position:absolute;inset:auto 0 0;padding:14px 4px 4px;background:linear-gradient(transparent,#111d);color:white;font-size:8px;text-align:center}
 .location-pill{transition:border-color .2s,background .2s,box-shadow .2s}
-.location-pill.is-tracking{border-color:#64aa7c;background:#f1f8f1;box-shadow:0 0 0 3px #64aa7c18}
-.location-pill.is-tracking .pin-icon{color:#3e9b60;animation:location-pulse 1.8s ease-in-out infinite}
-@keyframes location-pulse{50%{transform:scale(1.12);filter:drop-shadow(0 0 4px #51a96a88)}}
-.location-filter-hint{grid-column:1/-1;color:#7f8982;font-size:10px;line-height:1.45;margin-top:-7px}
+.location-pill.is-tracking{border-color:#ff5368;background:linear-gradient(135deg,#2c1c21,#19181c);box-shadow:0 0 0 3px #ff53681e,inset 0 0 0 1px #ff53680d;color:#f8f6f7}
+.location-pill.is-tracking:hover{border-color:#ff7888;background:linear-gradient(135deg,#382128,#211b20)}
+.location-pill.is-tracking small{color:#d39aa2}
+.location-pill.is-tracking strong{color:#fff}
+.location-pill.is-tracking .pin-icon{color:#ff596e;animation:location-pulse 1.8s ease-in-out infinite}
+@keyframes location-pulse{50%{transform:scale(1.1);filter:drop-shadow(0 0 4px #ff536877)}}
+.location-filter-hint{grid-column:1/-1;color:#a29ca6;font-size:10px;line-height:1.45;margin-top:-7px}
 .filter-row:has(#distance-range){grid-template-columns:1fr 1.4fr}
 .filter-row:has(#distance-range) .location-filter-hint{grid-column:1/-1}
 @media(prefers-reduced-motion:reduce){.location-pill.is-tracking .pin-icon{animation:none}}
