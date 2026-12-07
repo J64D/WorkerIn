@@ -65,8 +65,7 @@ body{background:#101012;color:#f6f5f5}
 .welcome-explore{margin-top:18px;padding:8px 14px;border:0;background:transparent;color:#918a94;font-size:10px;animation:welcome-rise .65s .44s both}
 .welcome-explore:hover{color:#fff}
 .welcome-proof{display:flex;align-items:center;gap:9px;margin-top:34px;color:#8d8690;font:500 10px 'Poppins',sans-serif;letter-spacing:.15px;animation:welcome-rise .65s .5s both}
-.welcome-proof-mark{display:grid;place-items:center;width:24px;height:24px;border:1px solid #ff526855;border-radius:8px;color:#ff697c;font:700 8px 'Poppins',sans-serif}
-.welcome-proof-mark span{color:#fff}
+.welcome-proof-logo{display:block;width:27px;height:27px;flex:0 0 27px;object-fit:contain;filter:drop-shadow(0 2px 6px #ff334c36)}
 .welcome-orbit{position:absolute;z-index:0;border:1px solid #ff526816;border-radius:50%;pointer-events:none}
 .orbit-one{width:min(68vw,750px);aspect-ratio:1;animation:orbit-turn 42s linear infinite}
 .orbit-one:before,.orbit-two:after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:#ff5268;box-shadow:0 0 18px #ff5268}
