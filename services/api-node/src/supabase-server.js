@@ -293,12 +293,10 @@ app.patch('/api/profiles/me', authenticated, asyncRoute(async (req, res) => {
   if (error) throw error;
   res.json({ profile: mapProfile(data) });
 }));
-app.get('/api/account/plan', authenticated, asyncRoute(async (req, res) => {
-  const pro = await getPro(req.auth.profile.id);
-  res.json({ plan: pro ? 'pro' : 'free', status: pro ? 'active' : 'inactive', priceBRL: 7, interval: 'month', features: { profileVisitors: pro, incomingLikes: pro, directMessages: pro } });
-}));
+app.get('/api/account/plan', authenticated, (_req, res) => {
+  res.json({ plan: 'free', status: 'available', features: { profileVisitors: true, incomingLikes: true, directMessages: true } });
+});
 app.get('/api/account/activity', authenticated, asyncRoute(async (req, res) => {
-  if (!await getPro(req.auth.profile.id)) return res.status(403).json({ error: 'O plano Pro é necessário para ver visitantes e curtidas recebidas.' });
   const profileId = req.auth.profile.id;
   const [likesResult, visitsResult] = await Promise.all([
     admin.from('interests').select('from_profile_id,created_at').eq('to_profile_id', profileId).eq('decision', 'like').order('created_at', { ascending: false }).limit(100),
@@ -391,7 +389,6 @@ app.get('/api/conversations', authenticated, asyncRoute(async (req, res) => {
   res.json({ conversations: (data || []).map(row => ({ id: row.id, participants: [profiles.get(row.participant_a), profiles.get(row.participant_b)], lastMessage: row.last_message, lastMessageAt: row.last_message_at, type: row.type })) });
 }));
 app.post('/api/conversations/direct/:targetId', authenticated, asyncRoute(async (req, res) => {
-  if (!await getPro(req.auth.profile.id)) return res.status(403).json({ error: 'Envio de mensagem sem match está disponível no WorkerIN Pro.' });
   const targetId = req.params.targetId;
   if (targetId === req.auth.profile.id || !await getProfile(targetId)) return res.status(404).json({ error: 'Perfil de destino não encontrado.' });
   const conversation = await createConversation(req.auth.profile.id, targetId, 'direct', req.auth.profile.id);

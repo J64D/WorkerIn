@@ -229,3 +229,8 @@ body.welcome-open{overflow:hidden}
 .filter-row:has(#distance-range){grid-template-columns:1fr 1.4fr}
 .filter-row:has(#distance-range) .location-filter-hint{grid-column:1/-1}
 @media(prefers-reduced-motion:reduce){.location-pill.is-tracking .pin-icon{animation:none}}
+.welcome-logo-wrap{gap:10px}
+.welcome-logo{width:112px;height:112px;object-fit:contain;filter:drop-shadow(0 12px 28px #0009)}
+.welcome-wordmark{color:#faf8f9;font:800 clamp(34px,7vw,48px)/1 var(--display);letter-spacing:-2.6px;text-shadow:0 8px 30px #0007}
+.brand-mark{object-fit:contain}
+@media(max-width:600px){.welcome-logo{width:92px;height:92px}.welcome-wordmark{font-size:38px}}
