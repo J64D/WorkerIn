@@ -1,4 +1,4 @@
-# <p align="center"><img src="assets/workerin-logo-dark.svg" alt="WorkerIN" width="280"></p>
+# <p align="center"><img src="assets/workerin-wi.png" alt="WorkerIN" width="280"></p>
 
 <p align="center">
   <strong>Conectando os melhores freelancers e empresas através de matching inteligente, proximidade e tempo real.</strong><br>
@@ -11,6 +11,12 @@
   <a href="https://nodejs.org"><img src="https://img.shields.io/badge/Node.js-24%2B-339933?style=for-the-badge&logo=node.js" alt="Node.js"></a>
   <a href="#-termos-de-uso--propriedade-comercial"><img src="https://img.shields.io/badge/Licen%C3%A7a-Propriet%C3%A1ria-red?style=for-the-badge" alt="Proprietária"></a>
 </p>
+
+---
+
+## Captura do aplicativo
+
+![Tela inicial do WorkerIN](screenshots/welcome.png)
 
 ---
 
@@ -107,7 +113,7 @@ Abra no navegador em: **`http://localhost:4173`**
 ## 🌐 Publicação & Infraestrutura
 
 - **Frontend:** Hospedado no [Netlify](https://workerin.netlify.app) e compatível com [Vercel](https://vercel.com) através do build estático em `dist/`.
-- **Backend:** Preparado para deploy no [Render](https://render.com) (`render.yaml`), Railway ou servidores dedicados/VPS.
+- **Backend:** API Node, chat WebSocket e sinalização das lives preparados para deploy no Netlify Server (`netlify/server/index.mjs`).
 - Guia detalhado de configuração de credenciais em [SUPABASE_SETUP.md](SUPABASE_SETUP.md).
 - Especificação de rotas e arquitetura em [ARCHITECTURE.md](ARCHITECTURE.md).
 

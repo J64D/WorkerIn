@@ -1,5 +1,5 @@
 [build]
-  command = "npm run build:netlify"
+  command = "npm ci --prefix services/api-node && npm run build:netlify"
   publish = "dist"
 
 [build.environment]

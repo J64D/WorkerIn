@@ -13,3 +13,6 @@ services/*/logs/
 media-data/
 data/
 *.log
+
+# Local Netlify folder
+.netlify
