@@ -236,3 +236,6 @@ body.welcome-open{overflow:hidden}
 .welcome-wordmark{color:#faf8f9;font:800 clamp(34px,7vw,48px)/1 var(--display);letter-spacing:-2.6px;text-shadow:0 8px 30px #0007}
 .brand-mark{object-fit:contain}
 @media(max-width:600px){.welcome-logo{width:92px;height:92px}.welcome-wordmark{font-size:38px}}
+
+.forgot-password-link{justify-self:end;border:0;background:none;padding:3px 0;color:#ff8492;font-size:10px;font-weight:700}.forgot-password-link:hover{color:#fff}.forgot-password-link:disabled{opacity:.6;cursor:wait}.password-reset-panel>p{margin:16px 0;color:#aaa3ae;font-size:12px;line-height:1.5}.password-reset-panel form{display:grid;gap:8px}.password-reset-panel[hidden]{display:none}.auth-error.auth-success{color:#9ce0ae}
+.auth-modal form[hidden]{display:none}

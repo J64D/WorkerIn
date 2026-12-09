@@ -64,6 +64,8 @@ app.post('/api/auth/register',async(req,res)=>{
   user.profileId=profile.id;store.users.push(user);store.profiles.push(profile);saveStore();res.status(201).json({token:tokenFor(profile),profile:publicProfile(profile)});
 });
 app.post('/api/auth/login',async(req,res)=>{const email=String(req.body?.email||'').trim().toLowerCase(),user=store.users.find(u=>u.email===email);if(!user||!await bcrypt.compare(String(req.body?.password||''),user.passwordHash))return res.status(401).json({error:'E-mail ou senha inválidos.'});const profile=store.profiles.find(p=>p.id===user.profileId);if(!profile)return res.status(404).json({error:'Perfil da conta não encontrado.'});res.json({token:tokenFor(profile),profile:publicProfile(profile)})});
+app.post('/api/auth/password/recover',(_req,res)=>res.status(503).json({error:'O modo local não envia e-mails. Use o WorkerIN publicado com Supabase e SMTP configurado para recuperar a senha.'}));
+app.post('/api/auth/password/update',(_req,res)=>res.status(503).json({error:'A redefinição de senha só está disponível com o Supabase conectado.'}));
 app.post('/api/auth/ws-ticket',requireAuth,(req,res)=>res.json({ticket:jwt.sign({sub:req.auth.identity.sub,profileId:req.auth.profile.id,purpose:'ws'},jwtSecret,{expiresIn:'60s',issuer:'workerin',audience:'workerin-chat'}),expiresIn:60}));
 app.post('/api/auth/live-ticket',requireAuth,(req,res)=>res.json({ticket:jwt.sign({sub:req.auth.identity.sub,profileId:req.auth.profile.id,purpose:'live'},jwtSecret,{expiresIn:'60s',issuer:'workerin',audience:'workerin-live'}),expiresIn:60}));
 app.get('/api/profiles/discover',(req,res)=>{

@@ -201,6 +201,29 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
   if (!profile) return res.status(404).json({ error: 'Perfil não encontrado para esta conta.' });
   res.json({ token: data.session.access_token, refreshToken: data.session.refresh_token, profile: mapProfile(profile) });
 }));
+app.post('/api/auth/password/recover', asyncRoute(async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (!isEmail(email)) return res.status(400).json({ error: 'Informe um e-mail válido.' });
+  const origin = req.get('origin');
+  const redirectTo = origin && isAllowedOrigin(origin) ? new URL('/', origin).toString() : authRedirectUrl;
+  const { error } = await authClient.auth.resetPasswordForEmail(email, { redirectTo });
+  if (error) {
+    const rateLimited = error.status === 429 || /rate limit|too many requests|over_email_send_rate_limit/i.test(error.message || '');
+    return res.status(rateLimited ? 429 : error.status || 400).json({ error: rateLimited ? 'Limite de e-mails de recuperação atingido. Aguarde antes de tentar novamente. Para liberar envios aos usuários, configure um SMTP personalizado no Supabase.' : error.message });
+  }
+  res.json({ message: 'Se este e-mail estiver cadastrado, enviaremos um link de recuperação.' });
+}));
+app.post('/api/auth/password/update', asyncRoute(async (req, res) => {
+  const accessToken = String(req.body?.accessToken || ''), refreshToken = String(req.body?.refreshToken || ''), password = req.body?.password;
+  if (!accessToken || !refreshToken) return res.status(401).json({ error: 'O link de recuperação expirou. Solicite um novo.' });
+  if (typeof password !== 'string' || password.length < 10) return res.status(400).json({ error: 'A nova senha precisa ter pelo menos 10 caracteres.' });
+  const recoveryClient = createClient(supabaseUrl, publishableKey, { auth: { flowType: 'implicit', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+  const { error: sessionError } = await recoveryClient.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+  if (sessionError) return res.status(401).json({ error: 'O link de recuperação expirou. Solicite um novo.' });
+  const { error } = await recoveryClient.auth.updateUser({ password });
+  if (error) return res.status(error.status || 400).json({ error: error.message });
+  res.json({ message: 'Senha atualizada. Entre com sua nova senha.' });
+}));
 app.post('/api/auth/oauth/complete', asyncRoute(async (req, res) => {
   const accessToken = tokenFromRequest(req);
   if (!accessToken) return res.status(401).json({ error: 'Entre com Google ou GitHub antes de completar o perfil.' });
